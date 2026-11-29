@@ -1,9 +1,8 @@
 name: Release
 
-# Release dry-run, triggered manually or (later, #4) by the Terraform provider's release
-# pipeline. For now it only proves a release *would* work: run the live e2e, then build the
-# controller image + .xpkg via `make build.all`. Nothing is pushed — publishing to the
-# marketplace is a separate, gated step (#7).
+# Triggered manually: run the live e2e, build the multi-arch .xpkg via `make build.all`, and
+# push it to Upbound under the given version. Without a version it is a dry run and nothing
+# is pushed.
 on:
   workflow_dispatch:
     inputs:

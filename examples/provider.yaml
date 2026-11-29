@@ -1,4 +1,5 @@
-# Installs the groundcover Crossplane provider from Upbound.
+# Installs the groundcover Crossplane provider from Upbound. Set the tag to the latest
+# version: https://marketplace.upbound.io/providers/groundcover-com/provider-groundcover/latest
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
 metadata:

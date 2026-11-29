@@ -1,9 +1,8 @@
 # crossplane-provider-groundcover
 
 > Install `xpkg.upbound.io/groundcover-com/provider-groundcover` from the
-> [Upbound Marketplace](https://marketplace.upbound.io/providers/groundcover-com/provider-groundcover).
-> The [quick start](#quick-start) uses a pinned release. See [DEVELOPING.md](./DEVELOPING.md)
-> to run from source.
+> [Upbound Marketplace](https://marketplace.upbound.io/providers/groundcover-com/provider-groundcover/latest), using the latest version shown there.
+> See [DEVELOPING.md](./DEVELOPING.md) to run from source.
 
 Manage your [groundcover](https://groundcover.com) resources — **monitors, dashboards,
 connected apps, data integrations, and notification routes** — directly from Kubernetes with
@@ -30,7 +29,7 @@ reuses the same drift handling — you just drive it the GitOps/Crossplane way.
 Runnable manifests live in [`examples/`](./examples). Apply them in order:
 
 ```bash
-# 1. Install the pinned Upbound package
+# 1. Install the provider (set the tag in provider.yaml to the latest Upbound version)
 kubectl apply -f examples/provider.yaml
 kubectl wait provider/provider-groundcover --for=condition=Healthy --timeout=2m
 
