@@ -21,3 +21,5 @@ spec:
     # Optional; the API may normalize the value (e.g. "60m" -> "1h").
     notificationSettings:
       renotificationInterval: 1h
+      # Defaults to false. When true, renotificationInterval is ignored.
+      # disableRenotification: true
