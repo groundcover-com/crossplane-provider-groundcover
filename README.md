@@ -1,8 +1,9 @@
 # crossplane-provider-groundcover
 
-> **Install** from the Upbound Marketplace — package
-> `xpkg.upbound.io/groundcover-com/provider-groundcover`. Or run it from source: see
-> [DEVELOPING.md](./DEVELOPING.md).
+> Install `xpkg.upbound.io/groundcover-com/provider-groundcover` from the
+> [Upbound Marketplace](https://marketplace.upbound.io/providers/groundcover-com/provider-groundcover).
+> The [quick start](#quick-start) uses a pinned release. See [DEVELOPING.md](./DEVELOPING.md)
+> to run from source.
 
 Manage your [groundcover](https://groundcover.com) resources — **monitors, dashboards,
 connected apps, data integrations, and notification routes** — directly from Kubernetes with
@@ -14,7 +15,8 @@ with [upjet](https://github.com/crossplane/upjet), so it talks to the exact same
 reuses the same drift handling — you just drive it the GitOps/Crossplane way.
 
 > **Coming from the groundcover Terraform provider?** Resource shapes mirror the Terraform
-> resources. Monitors use the **typed** `groundcover_monitor_v2` schema (the legacy
+> resources in the Terraform provider version bundled with each Crossplane release. Monitors
+> use the **typed** `groundcover_monitor_v2` schema (the legacy
 > YAML-blob `groundcover_monitor` is not exposed). See
 > [Coming from Terraform](#coming-from-terraform) for the full mapping.
 
@@ -28,10 +30,7 @@ reuses the same drift handling — you just drive it the GitOps/Crossplane way.
 Runnable manifests live in [`examples/`](./examples). Apply them in order:
 
 ```bash
-# 1. Install the provider (registers every groundcover CRD: Monitor, Dashboard,
-#    ConnectedAppJson, DataIntegration, NotificationRoute, Secret, Policy, APIKey,
-#    IngestionKey, ServiceAccount, Skill, SyntheticTest, RecurringSilence, the
-#    Logs/Metrics/Traces pipelines, MetricsAggregation and StorageManagementPolicy)
+# 1. Install the pinned Upbound package
 kubectl apply -f examples/provider.yaml
 kubectl wait provider/provider-groundcover --for=condition=Healthy --timeout=2m
 
@@ -182,24 +181,15 @@ every reconcile, so the existing suppression (dashboard YAML normalization, conn
 
 ## Publishing
 
-The provider ships as a Crossplane package (`.xpkg`) destined for the default Crossplane
-registry, [`xpkg.crossplane.io`](https://blog.crossplane.io/new-default-crossplane-registry-in-crossplane-1-15/).
-The build pipeline is wired up (see [DEVELOPING.md](./DEVELOPING.md#packaging)):
+The [Release workflow](./.github/workflows/release.yml) is triggered manually. It runs the
+live end-to-end tests, builds the Crossplane package (`.xpkg`), and publishes it to
+Upbound with the supplied version. See the [release workflow runs](https://github.com/groundcover-com/crossplane-provider-groundcover/actions/workflows/release.yml)
+for release history.
 
-```bash
-make xpkg VERSION=v1.16.1          # build the package locally (no push)
-make publish ALLOW_PUBLISH=true VERSION=v1.16.1   # push — guarded, intentionally manual
-```
-
-`make publish` refuses to run without `ALLOW_PUBLISH=true`: the package is **not published
-yet** by deliberate choice — the team tries it out of source / an internal registry first,
-and going to the public registry is an explicit, separate decision. Nothing publishes
-automatically.
+Terraform provider updates reach Crossplane after the dependency is updated, the schemas
+are regenerated, and a new Crossplane package is published.
 
 ## Status
 
-Resource reconciliation (monitor, dashboard, connected-app-json, notification-route) is
-**verified end-to-end** against a live backend, in CI on every change. DataIntegration and
-Secret are not in that e2e job yet. The package builds
-(`make xpkg`) but is **not published** yet — build/run from source for now (see
-[DEVELOPING.md](./DEVELOPING.md)).
+The [end-to-end suite](./test/e2e) exercises monitor, dashboard, connected app, and
+notification route reconciliation against a live backend in CI.
