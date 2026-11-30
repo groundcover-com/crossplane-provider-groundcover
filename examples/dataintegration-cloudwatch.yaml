@@ -1,0 +1,23 @@
+# withInventoryDiscovery defaults to true. It includes resources found by AWS
+# inventory even before they emit their first CloudWatch metric.
+apiVersion: integrations.groundcover.com/v1alpha1
+kind: DataIntegration
+metadata:
+  name: prod-cloudwatch
+spec:
+  providerConfigRef:
+    name: default
+  forProvider:
+    type: cloudwatch
+    config: |
+      {
+        "name": "prod-cloudwatch",
+        "version": 1,
+        "stsRegion": "us-east-1",
+        "regions": ["us-east-1"],
+        "roleArn": "arn:aws:iam::123456789012:role/groundcover",
+        "awsNamespaces": ["AWS/ApplicationELB"],
+        "scrapeInterval": 300000000000,
+        "exporters": ["prometheus"],
+        "withInventoryDiscovery": true
+      }
