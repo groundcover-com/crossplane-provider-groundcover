@@ -35,6 +35,20 @@ var storageManagementPolicyExternalName = config.ExternalName{
 	DisableNameInitializer: true,
 }
 
+// singletonExternalName is for resources that exist once per backend and have no "id"
+// in their Terraform state. Their Read/Update/Delete ignore the ID, so a constant
+// external name is enough; IdentifierFromProvider would fail every Observe looking for "id".
+func singletonExternalName(name string) config.ExternalName {
+	return config.ExternalName{
+		SetIdentifierArgumentFn: config.NopSetIdentifierArgument,
+		GetExternalNameFn: func(map[string]any) (string, error) {
+			return name, nil
+		},
+		GetIDFn:                config.ExternalNameAsID,
+		DisableNameInitializer: true,
+	}
+}
+
 var dataIntegrationExternalName = config.NewExternalNameFrom(
 	config.IdentifierFromProvider,
 	config.WithGetIDFn(func(fn config.GetIDFn, ctx context.Context, externalName string, parameters map[string]any, terraformProviderConfig map[string]any) (string, error) {
@@ -53,7 +67,8 @@ var dataIntegrationExternalName = config.NewExternalNameFrom(
 // groundcover resources are identified by a server-assigned UUID returned in the
 // Terraform "id" field, so they all use IdentifierFromProvider: the external name is
 // whatever the provider assigns on create, and no name field is sent on the request.
-// The storage management policy is the exception — see storageManagementPolicyExternalName.
+// The exceptions are the storage management policy (see storageManagementPolicyExternalName)
+// and the singletons (see singletonExternalName), which have no "id".
 var ExternalNameConfigs = map[string]config.ExternalName{
 	"groundcover_monitor_v2_json":    config.IdentifierFromProvider,
 	"groundcover_dashboard":          config.IdentifierFromProvider,
@@ -68,10 +83,10 @@ var ExternalNameConfigs = map[string]config.ExternalName{
 	"groundcover_skill":              config.IdentifierFromProvider,
 	"groundcover_synthetic_test":     config.IdentifierFromProvider,
 	"groundcover_dataintegration":    dataIntegrationExternalName,
-	"groundcover_logspipeline":       config.IdentifierFromProvider,
-	"groundcover_metricspipeline":    config.IdentifierFromProvider,
-	"groundcover_tracespipeline":     config.IdentifierFromProvider,
-	"groundcover_metricsaggregation": config.IdentifierFromProvider,
+	"groundcover_logspipeline":       singletonExternalName("logs"),
+	"groundcover_metricspipeline":    singletonExternalName("metrics"),
+	"groundcover_tracespipeline":     singletonExternalName("traces"),
+	"groundcover_metricsaggregation": singletonExternalName("metrics-aggregation"),
 
 	"groundcover_storage_management_policy": storageManagementPolicyExternalName,
 }
