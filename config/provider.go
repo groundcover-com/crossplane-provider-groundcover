@@ -60,6 +60,9 @@ func GetProvider() *config.Provider {
 		// upjet introspects PF resource schemas through the live provider instance.
 		config.WithTerraformPluginFrameworkProvider(tfprovider.New("dev")()),
 		config.WithDefaultResourceOptions(ExternalNameConfigurations()),
+		// Without it, generated controllers drop managed.WithManagementPolicies() and every
+		// non-default spec.managementPolicies is rejected, whatever the runtime flag says.
+		config.WithFeaturesPackage("internal/features"),
 	)
 
 	for _, configure := range []func(*config.Provider){

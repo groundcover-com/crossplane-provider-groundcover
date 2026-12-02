@@ -37,10 +37,11 @@ const (
 )
 
 var (
-	secretGVK = schema.GroupVersionKind{Version: "v1", Kind: "Secret"}
-	caGVK     = schema.GroupVersionKind{Group: "integrations.groundcover.com", Version: "v1alpha1", Kind: "ConnectedAppJson"}
-	nrGVK     = schema.GroupVersionKind{Group: "notifications.groundcover.com", Version: "v1alpha1", Kind: "NotificationRoute"}
-	policyGVK = schema.GroupVersionKind{Group: "rbac.groundcover.com", Version: "v1alpha1", Kind: "Policy"}
+	secretGVK  = schema.GroupVersionKind{Version: "v1", Kind: "Secret"}
+	caGVK      = schema.GroupVersionKind{Group: "integrations.groundcover.com", Version: "v1alpha1", Kind: "ConnectedAppJson"}
+	nrGVK      = schema.GroupVersionKind{Group: "notifications.groundcover.com", Version: "v1alpha1", Kind: "NotificationRoute"}
+	policyGVK  = schema.GroupVersionKind{Group: "rbac.groundcover.com", Version: "v1alpha1", Kind: "Policy"}
+	monitorGVK = schema.GroupVersionKind{Group: "monitoring.groundcover.com", Version: "v1alpha1", Kind: "Monitor"}
 )
 
 // TestNotificationRouteLifecycle creates a ConnectedAppJson, references it from a
@@ -200,6 +201,94 @@ func TestPolicyNoDataScopeLifecycle(t *testing.T) {
 	t.Log("E2E OK: Policy without dataScope create, Ready, Synced, no drift (allow-all)")
 }
 
+// TestMonitorObserveOnlyImport imports an existing monitor through a second Monitor with
+// managementPolicies [Observe] and the first one's external name. The import must reach
+// Ready/Synced and report the live monitor in atProvider, without ever writing to the backend,
+// and deleting it must leave the monitor in place.
+func TestMonitorObserveOnlyImport(t *testing.T) {
+	ctx := context.Background()
+	cl := newClient(t)
+
+	name := "e2e-ci-monitor-" + runID()
+
+	owner := newObject(monitorGVK, name)
+	owner.Object["spec"] = map[string]any{
+		"providerConfigRef": map[string]any{"name": "default"},
+		"forProvider": map[string]any{
+			"title":           name,
+			"severity":        "critical",
+			"measurementType": "event",
+			"display":         map[string]any{"header": name},
+			"query": map[string]any{
+				"type":          "gcql",
+				"dataType":      "logs",
+				"expression":    "level:error | stats count() count_all_result",
+				"instantRollup": "5m",
+			},
+			"threshold": []any{map[string]any{
+				"name":      "threshold_1",
+				"inputName": "threshold_input_query",
+				"operator":  "gt",
+				"values":    []any{int64(1)},
+			}},
+			"evaluationInterval":  map[string]any{"interval": "1m", "pendingFor": "1m"},
+			"executionErrorState": "OK",
+			"noDataState":         "OK",
+		},
+	}
+	create(ctx, t, cl, owner)
+	t.Cleanup(func() { deleteAndWait(t, cl, monitorGVK, name) })
+
+	waitCondition(ctx, t, cl, monitorGVK, name, "Ready")
+	monitorID := externalName(ctx, t, cl, monitorGVK, name)
+	if monitorID == "" {
+		t.Fatal("Monitor has no crossplane.io/external-name annotation")
+	}
+	ownerCR, err := get(ctx, cl, monitorGVK, name)
+	if err != nil {
+		t.Fatalf("get %s/%s: %v", monitorGVK.Kind, name, err)
+	}
+	ownerCreates := countEvents(ctx, t, cl, ownerCR, "CreatedExternalResource")
+
+	observer := newObject(monitorGVK, name+"-observe")
+	observer.SetAnnotations(map[string]string{"crossplane.io/external-name": monitorID})
+	observer.Object["spec"] = map[string]any{
+		"providerConfigRef":  map[string]any{"name": "default"},
+		"managementPolicies": []any{"Observe"},
+	}
+	create(ctx, t, cl, observer)
+	t.Cleanup(func() { deleteAndWait(t, cl, monitorGVK, name+"-observe") })
+
+	waitCondition(ctx, t, cl, monitorGVK, name+"-observe", "Ready")
+	time.Sleep(settleWindow)
+	if !conditionTrue(ctx, t, cl, monitorGVK, name+"-observe", "Synced") {
+		t.Fatal("observe-only Monitor is not Synced after settling")
+	}
+	observed, err := get(ctx, cl, monitorGVK, name+"-observe")
+	if err != nil {
+		t.Fatalf("get %s/%s-observe: %v", monitorGVK.Kind, name, err)
+	}
+	if title, _, _ := unstructured.NestedString(observed.Object, "status", "atProvider", "title"); title != name {
+		t.Fatalf("observe-only Monitor atProvider.title = %q, want %q", title, name)
+	}
+	for _, reason := range []string{"CreatedExternalResource", "UpdatedExternalResource"} {
+		if n := countEvents(ctx, t, cl, observed, reason); n > 0 {
+			t.Fatalf("observe-only Monitor wrote to the backend: %d %s event(s)", n, reason)
+		}
+	}
+
+	deleteAndWait(t, cl, monitorGVK, name+"-observe")
+	time.Sleep(settleWindow)
+	if !conditionTrue(ctx, t, cl, monitorGVK, name, "Ready") {
+		t.Fatal("Monitor is not Ready after its observe-only import was deleted")
+	}
+	if n := countEvents(ctx, t, cl, ownerCR, "CreatedExternalResource"); n != ownerCreates {
+		t.Fatal("deleting the observe-only import deleted the monitor: the owning Monitor recreated it")
+	}
+
+	t.Log("E2E OK: observe-only Monitor import reads the live monitor, never writes, and deleting it keeps the monitor")
+}
+
 func runID() string {
 	if v := os.Getenv("E2E_RUN_ID"); v != "" {
 		return v
@@ -285,11 +374,16 @@ func conditionsOf(u *unstructured.Unstructured) []any {
 	return conds
 }
 
-// countUpdateEvents totals Crossplane "UpdatedExternalResource" events for the given managed
-// resource. Kubernetes aggregates repeated identical events into one object with a rising
-// count field, so we sum count (not len). Events are listed across all namespaces and matched
-// by involvedObject UID — the MR is cluster-scoped, so its events land in "default".
 func countUpdateEvents(ctx context.Context, t *testing.T, cl client.Client, u *unstructured.Unstructured) int {
+	t.Helper()
+	return countEvents(ctx, t, cl, u, "UpdatedExternalResource")
+}
+
+// countEvents totals events with the given reason for the given managed resource. Kubernetes
+// aggregates repeated identical events into one object with a rising count field, so we sum
+// count (not len). Events are listed across all namespaces and matched by involvedObject
+// UID — the MR is cluster-scoped, so its events land in "default".
+func countEvents(ctx context.Context, t *testing.T, cl client.Client, u *unstructured.Unstructured, reason string) int {
 	t.Helper()
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{Version: "v1", Kind: "EventList"})
@@ -300,9 +394,9 @@ func countUpdateEvents(ctx context.Context, t *testing.T, cl client.Client, u *u
 	total := 0
 	for i := range list.Items {
 		e := list.Items[i].Object
-		reason, _, _ := unstructured.NestedString(e, "reason")
+		r, _, _ := unstructured.NestedString(e, "reason")
 		ioUID, _, _ := unstructured.NestedString(e, "involvedObject", "uid")
-		if reason != "UpdatedExternalResource" || ioUID != uid {
+		if r != reason || ioUID != uid {
 			continue
 		}
 		if c, found, _ := unstructured.NestedInt64(e, "count"); found {
