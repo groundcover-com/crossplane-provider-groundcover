@@ -255,6 +255,7 @@ func TestMonitorObserveOnlyImport(t *testing.T) {
 	observer.Object["spec"] = map[string]any{
 		"providerConfigRef":  map[string]any{"name": "default"},
 		"managementPolicies": []any{"Observe"},
+		"forProvider":        map[string]any{},
 	}
 	create(ctx, t, cl, observer)
 	t.Cleanup(func() { deleteAndWait(t, cl, monitorGVK, name+"-observe") })
