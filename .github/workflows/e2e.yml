@@ -76,4 +76,6 @@ jobs:
           RUN="${GITHUB_RUN_ID}"
           kubectl delete notificationroute e2e-ci-$RUN --ignore-not-found --timeout=120s || true
           kubectl delete connectedappjson e2e-ci-$RUN --ignore-not-found --timeout=120s || true
+          kubectl delete monitor e2e-ci-monitor-$RUN-observe --ignore-not-found --timeout=120s || true
+          kubectl delete monitor e2e-ci-monitor-$RUN --ignore-not-found --timeout=120s || true
           if [ -n "${PROVIDER_PID:-}" ]; then kill "$PROVIDER_PID" 2>/dev/null || true; fi
