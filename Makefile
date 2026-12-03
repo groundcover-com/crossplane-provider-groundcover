@@ -82,8 +82,8 @@ $(PROVIDER_SCHEMA):
 #   make xpkg                 # build the .xpkg locally (no push)
 #   make publish ALLOW_PUBLISH=true VERSION=v1.16.1
 #
-# Nothing is pushed unless ALLOW_PUBLISH=true is set explicitly — the provider is private
-# and unverified end-to-end. See README "Publishing".
+# Nothing is pushed unless ALLOW_PUBLISH=true is set explicitly. Releases go through the
+# Release workflow (.github/workflows/release.yml); see README "Publishing".
 
 REGISTRY      ?= xpkg.upbound.io
 ORG           ?= groundcover-com
