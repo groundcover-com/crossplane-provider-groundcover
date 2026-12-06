@@ -45,7 +45,9 @@ func TestPolicyFeaturePermissionsUpdate(t *testing.T) {
 			mux := http.NewServeMux()
 			mux.HandleFunc("GET /api/rbac/policy/{id}", func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(state)
+				if err := json.NewEncoder(w).Encode(state); err != nil {
+					t.Errorf("write GET response: %v", err)
+				}
 			})
 			mux.HandleFunc("PUT /api/rbac/policy/{id}", func(w http.ResponseWriter, r *http.Request) {
 				var body map[string]json.RawMessage
@@ -62,7 +64,9 @@ func TestPolicyFeaturePermissionsUpdate(t *testing.T) {
 				state["revisionNumber"] = 2
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusAccepted)
-				json.NewEncoder(w).Encode(state)
+				if err := json.NewEncoder(w).Encode(state); err != nil {
+					t.Errorf("write PUT response: %v", err)
+				}
 			})
 			server := httptest.NewServer(mux)
 			defer server.Close()
