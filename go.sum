@@ -130,10 +130,10 @@ github.com/google/pprof v0.0.0-20241029153458-d1b30febd7db h1:097atOisP2aRj7vFgY
 github.com/google/pprof v0.0.0-20241029153458-d1b30febd7db/go.mod h1:vavhavw2zAxS5dIdcRluK6cSGGPlZynqzFM8NdvU144=
 github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
 github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
-github.com/groundcover-com/groundcover-sdk-go v1.364.0 h1:ctThiH4kAFtpCLVdRi3LjIHmW9sbHEkz25+j0siYz6o=
-github.com/groundcover-com/groundcover-sdk-go v1.364.0/go.mod h1:ArLz1iuy4jwttVkMbtPUcx40+HULOXwpa6gCjwT2KJM=
-github.com/groundcover-com/terraform-provider-groundcover v1.24.3 h1:k6m19q06eS969LeJ79j+gW2RFOtXEFQsfMYePeStW98=
-github.com/groundcover-com/terraform-provider-groundcover v1.24.3/go.mod h1:L/oiCHok6+VxwJkVJOKOL/j7jQY5l0m4W8kJe2IjMZ8=
+github.com/groundcover-com/groundcover-sdk-go v1.642.0 h1:U1aGk2J7WAQKNAli2Zgh35k++eRsjJ3hIBW5FjBB+lU=
+github.com/groundcover-com/groundcover-sdk-go v1.642.0/go.mod h1:ArLz1iuy4jwttVkMbtPUcx40+HULOXwpa6gCjwT2KJM=
+github.com/groundcover-com/terraform-provider-groundcover v1.25.0 h1:lbVDH9Sx5vWXSWkWtW4eStclJjgsppoMWRPUqtsn4wc=
+github.com/groundcover-com/terraform-provider-groundcover v1.25.0/go.mod h1:/2QReV6ivrS63TLkmbsWHQy+3hGj2GGlWAE1QrPmHbs=
 github.com/hashicorp/errwrap v1.0.0 h1:hLrqtEDnRye3+sgx6z4qVLNuviH3MR5aQ0ykNJa/UYA=
 github.com/hashicorp/errwrap v1.0.0/go.mod h1:YH+1FKiLXxHSkmPseP+kNlulaMuP3n2brvKWEqk/Jc4=
 github.com/hashicorp/go-checkpoint v0.5.0 h1:MFYpPZCnQqQTE18jFwSII6eUQrD/oxMFp3mlgcqk5mU=
