@@ -7,9 +7,6 @@ func Configure(p *config.Provider) {
 		r.ShortGroup = "rbac"
 		r.Kind = "Policy"
 
-		// Preserve {} across Kubernetes writes. Without omitempty, controller-gen
-		// needs an explicit optional marker on the generated init and status fields.
-		r.TerraformResource.Schema["feature_permissions"].Description += "\n+optional\n+upjet:crd:field:JSONTag=featurePermissions"
 		// Omission leaves the overrides under external management.
 		r.LateInitializer.IgnoredFields = append(r.LateInitializer.IgnoredFields, "feature_permissions")
 		r.TerraformConfigurationInjector = func(forProvider, params map[string]any) error {
