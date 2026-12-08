@@ -7,6 +7,16 @@ func Configure(p *config.Provider) {
 		r.ShortGroup = "rbac"
 		r.Kind = "Policy"
 
+		// Omission leaves the overrides under external management.
+		r.LateInitializer.IgnoredFields = append(r.LateInitializer.IgnoredFields, "feature_permissions")
+		r.TerraformConfigurationInjector = func(forProvider, params map[string]any) error {
+			// The configured map replaces every override, including entries from initProvider.
+			if overrides := forProvider["featurePermissions"]; overrides != nil {
+				params["feature_permissions"] = overrides
+			}
+			return nil
+		}
+
 		// data_scope and its nested groups are terraform-plugin-framework
 		// SingleNestedAttributes (objects). liftNestedAttributesToBlocks turns them into
 		// singleton-list blocks for upjet's SDKv2 converter; SetEmbeddedObject collapses
