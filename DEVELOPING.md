@@ -48,7 +48,7 @@ For local co-development against an unreleased TF provider, add a temporary
 
 ## Packaging
 
-The provider ships as a Crossplane package (`.xpkg`) for [`xpkg.crossplane.io`](https://blog.crossplane.io/new-default-crossplane-registry-in-crossplane-1-15/).
+The provider ships as a Crossplane package (`.xpkg`) on the [Upbound Marketplace](https://marketplace.upbound.io/providers/groundcover-com/provider-groundcover/latest) (`xpkg.upbound.io`).
 Needs the [`crossplane` CLI](https://docs.crossplane.io/latest/cli/) and Docker.
 
 ```bash
@@ -58,14 +58,12 @@ make xpkg VERSION=v1.16.1    # build _output/<provider>-v1.16.1.xpkg (crds + met
 ```
 
 `make xpkg` chains `crds` + `image`. Override `REGISTRY`/`ORG`/`PROVIDER_NAME`/`PLATFORM` as
-needed (defaults: `xpkg.crossplane.io` / `groundcover-com` / `provider-groundcover` / `linux/amd64`).
+needed (defaults: `xpkg.upbound.io` / `groundcover-com` / `provider-groundcover` / `linux/amd64`).
 
-Publishing is guarded — it never runs without an explicit opt-in:
+Releases go through the manual [Release workflow](./.github/workflows/release.yml): it runs
+the e2e suite, builds the multi-arch package and pushes it to Upbound. `make publish` is
+for a one-off manual push and still requires an explicit opt-in:
 
 ```bash
 make publish ALLOW_PUBLISH=true VERSION=v1.16.1   # crossplane xpkg push to $REGISTRY/$ORG/...
 ```
-
-For team testing before going public, push to an internal/private OCI registry instead
-(`make publish ALLOW_PUBLISH=true REGISTRY=<internal-registry> VERSION=...`) and point
-`examples/provider.yaml` at that image.
